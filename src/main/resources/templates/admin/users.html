@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Users & Store Roles')}"></head>
+<body data-admin-entity="users">
+    <div th:replace="~{fragments/layout :: navbar}"></div>
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+
+    <div class="main-wrapper">
+        <main class="container-fluid px-3 px-lg-4 py-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h4 fw-bold mb-1">Users &amp; Document Store Permissions</h1>
+                    <p class="text-muted small mb-0">Activate registered users and assign DOC_CREATE, DOC_EDIT, DOC_VIEW, and DOC_DELETE store roles.</p>
+                </div>
+                <button class="btn btn-sm btn-primary" id="openCreateAdminModalBtn"><i class="bi bi-person-plus me-1"></i> New User</button>
+            </div>
+
+            <div class="dashboard-card p-3 p-xl-4">
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+                    <div class="d-flex flex-wrap gap-2">
+                        <input type="text" class="form-control form-control-sm" id="adminSearchInput" placeholder="Search email, first/last name..." style="width: 240px;">
+                        <select class="form-select form-select-sm" id="adminUserEnabledFilter" style="width: 170px;">
+                            <option value="">All Account States</option>
+                            <option value="true">Enabled</option>
+                            <option value="false">Pending Activation</option>
+                        </select>
+                    </div>
+                    <select class="form-select form-select-sm" id="adminSizeSelect" style="width: 110px;">
+                        <option value="5">5 / page</option>
+                        <option value="10" selected>10 / page</option>
+                        <option value="25">25 / page</option>
+                    </select>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="adminTable">
+                        <thead>
+                            <tr>
+                                <th class="sortable-th" data-sort-key="appUserUniqueEmailId">Email ID</th>
+                                <th class="sortable-th" data-sort-key="appUserFirstName">Full Name</th>
+                                <th>Domain</th>
+                                <th>Status</th>
+                                <th>System Roles</th>
+                                <th>Assigned Store Roles</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTbody"></tbody>
+                    </table>
+                </div>
+                <div class="d-flex justify-content-between align-items-center pt-3 mt-2 border-top">
+                    <div class="small text-muted" id="adminSummary"></div>
+                    <nav><ul class="pagination pagination-sm mb-0" id="adminPagination"></ul></nav>
+                </div>
+            </div>
+        </main>
+        <div th:replace="~{fragments/layout :: footer}"></div>
+    </div>
+
+    <div class="modal fade" id="adminEntityModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content rounded-4">
+                <form id="adminEntityForm">
+                    <div class="modal-header"><h5 class="modal-title fw-bold" id="adminModalTitle">User Account</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                        <div class="alert alert-danger small d-none" id="adminModalErrors"></div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Email ID *</label>
+                                <input type="email" name="appUserUniqueEmailId" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Password (leave blank on edit to keep)</label>
+                                <input type="password" name="password" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">First Name *</label>
+                                <input type="text" name="appUserFirstName" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Last Name *</label>
+                                <input type="text" name="appUserLastName" class="form-control form-control-sm" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Address</label>
+                            <input type="text" name="appUserAddress" class="form-control form-control-sm">
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Assigned Domain</label>
+                                <select name="appDomainId" class="form-select form-select-sm">
+                                    <option value="">-- Select Domain --</option>
+                                    <option th:each="dom : ${domains}" th:value="${dom.id}" th:text="${dom.appDomainUniqueName}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <div class="form-check form-switch mb-1">
+                                    <input class="form-check-input" type="checkbox" name="enabled" id="userEnabledSwitch">
+                                    <label class="form-check-label small fw-semibold" for="userEnabledSwitch">Account Enabled (Allow Login)</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold d-block">System Roles</label>
+                            <div class="d-flex gap-3">
+                                <div class="form-check" th:each="rl : ${allRoles}">
+                                    <input class="form-check-input" type="checkbox" name="roles" th:value="${rl}" th:id="'role_' + ${rl}">
+                                    <label class="form-check-label small" th:for="'role_' + ${rl}" th:text="${rl}"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Document Store Permissions (Hold Ctrl/Cmd to multi-select)</label>
+                            <select name="storeRoleIds" class="form-select form-select-sm" multiple size="8">
+                                <option th:each="sr : ${availableStoreRoles}"
+                                        th:value="${sr.id}"
+                                        th:text="${sr.appDocumentStore.appDomain.appDomainUniqueName} + ' / ' + ${sr.appDocumentStore.appDocumentStoreUniqueName} + ' -> ' + ${sr.roleName}">
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-sm btn-primary">Save User</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="adminViewModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content rounded-4"><div class="modal-header"><h5 class="modal-title fw-bold">User Details</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="adminViewBody"></div></div></div></div>
+    <div class="modal fade" id="adminDeleteModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content rounded-4"><div class="modal-header"><h5 class="modal-title fw-bold text-danger">Confirm Delete</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="adminDeleteBody"></div><div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-sm btn-danger" id="confirmAdminDeleteBtn">Delete</button></div></div></div></div>
+
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+    <script th:src="@{/js/admin-crud.js}"></script>
+</body>
+</html>
